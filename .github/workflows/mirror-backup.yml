@@ -10,6 +10,7 @@ jobs:
         run: |
           git clone --mirror https://github.com/yetone/magpie.git m.git
           cd m.git
-          git push --mirror "https://x-access-token:${TOKEN}@github.com/chubaiheng/magpie-archive.git"
+          git for-each-ref --format="%(refname)" refs/pull | while read r; do git update-ref -d "$r"; done || true
+          git push "https://x-access-token:${TOKEN}@github.com/chubaiheng/magpie-archive.git" "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"
         env:
           TOKEN: ${{ secrets.BACKUP_TOKEN }}
