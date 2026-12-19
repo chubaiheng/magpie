@@ -10,7 +10,22 @@ jobs:
         run: |
           git clone --mirror https://github.com/yetone/magpie.git m.git
           cd m.git
-          git for-each-ref --format="%(refname)" refs/pull | while read r; do git update-ref -d "$r"; done || true
-          git push "https://x-access-token:${TOKEN}@github.com/chubaiheng/magpie-archive.git" "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"
+          git config http.version HTTP/1.1
+          git config http.postBuffer 524288000
+          URL="https://x-access-token:${TOKEN}@github.com/chubaiheng/magpie-archive.git"
+          git rev-list --reverse refs/heads/main > all.txt
+          N=$(wc -l < all.txt)
+          echo "total commits: $N"
+          SEG=$(( (N + 3) / 4 ))
+          i=0
+          while [ "$i" -lt "$N" ]; do
+            i2=$(( i + SEG - 1 )); [ "$i2" -ge "$N" ] && i2=$(( N - 1 ))
+            S=$(sed -n "$((i2+1))p" all.txt)
+            echo "== push seed up to $S =="
+            git push "$URL" "+$S:refs/heads/_seed" || { sleep 5; git push "$URL" "+$S:refs/heads/_seed" || echo "SEED_FAIL $S"; }
+            i=$(( i2 + 1 ))
+          done
+          echo "== final full push =="
+          git push "$URL" "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*" || { sleep 5; git push "$URL" "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"; }
         env:
           TOKEN: ${{ secrets.BACKUP_TOKEN }}
